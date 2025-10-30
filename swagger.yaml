@@ -1,0 +1,563 @@
+openapi: 3.0.3
+info:
+  title: Falcon Fencing PoC
+  description: Falcon Fencing PoC is a proof of concept service with APIs to interact and query materials pricing data
+  contact:
+    name: Kai Esping
+    email: kaiesping@gamil.com
+  version: 1.0.1
+servers:
+paths:
+  /api/v1/materials/homedepot:
+    get:
+      tags:
+        - Materials
+      summary: Get Home Depot materials pricing
+      description: Retrieves current pricing for fencing materials from Home Depot stores. First checks database for recent data, falls back to API if needed.
+      operationId: getHomeDepotMaterials
+      parameters:
+        - in: query
+          name: storeId
+          required: false
+          description: Home Depot store ID (optional filter)
+          schema:
+            type: string
+            example: "8445"
+        - in: query
+          name: includeInventory
+          required: false
+          description: Whether to include inventory/stock information
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Successfully retrieved Home Depot materials pricing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Home Depot materials endpoint called successfully"
+                  totalStores:
+                    type: integer
+                    description: Total number of stores processed
+                    example: 2
+                  stores:
+                    type: array
+                    description: List of stores with their materials and pricing
+                    items:
+                      $ref: '#/components/schemas/HomeDepotStore'
+        '500':
+          description: Internal server error - failed to fetch materials or API error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Failed to retrieve materials data"
+
+  /api/v1/project:
+    post:
+      summary: Create a new project
+      operationId: createProject
+      tags:
+        - Project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_name:
+                  type: string
+                customer_address:
+                  type: string
+                customer_phone:
+                  type: string
+                customer_email:
+                  type: string
+                project_name:
+                  type: string
+                project_description:
+                  type: string
+                fence_type:
+                  type: string
+                  enum: [privacy, shadowbox]
+                picket_type:
+                  type: string
+                  enum: [cedar, pine]
+                fence_distance:
+                  type: integer
+                is_accepted:
+                  type: boolean
+                  default: true
+                is_completed:
+                  type: boolean
+                  default: false
+              required:
+                - customer_name
+                - project_name
+                - fence_type
+                - fence_distance
+      responses:
+        '201':
+          description: Project created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  id:
+                    type: string
+                    format: uuid
+                  message:
+                    type: string
+                    example: "Project created successfully"
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Invalid request body"
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Failed to create project"
+
+    get:
+      summary: Get projects with filters
+      operationId: getProjects
+      tags:
+        - Project
+      parameters:
+        - in: query
+          name: customer_name
+          schema:
+            type: string
+          description: Filter by customer name
+        - in: query
+          name: project_name
+          schema:
+            type: string
+          description: Filter by project name
+        - in: query
+          name: fence_type
+          schema:
+            type: string
+            enum: [privacy, shadowbox]
+          description: Filter by fence type
+        - in: query
+          name: is_accepted
+          schema:
+            type: boolean
+          description: Filter by acceptance status
+        - in: query
+          name: is_completed
+          schema:
+            type: boolean
+          description: Filter by completion status
+        - in: query
+          name: home_depot_estimate_id
+          schema:
+            type: string
+            format: uuid
+          description: Filter by Home Depot estimate UUID
+        - in: query
+          name: created_after
+          schema:
+            type: string
+            format: date-time
+          description: Filter projects created after this date
+        - in: query
+          name: created_before
+          schema:
+            type: string
+            format: date-time
+          description: Filter projects created before this date
+        - in: query
+          name: include_bid
+          schema:
+            type: boolean
+            default: false
+          description: Include cost estimate/bid calculation for each project (calls gRPC service)
+      responses:
+        '200':
+          description: List of projects matching filters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+                  total:
+                    type: integer
+                    description: Total number of projects matching filters
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: string
+                    example: "Failed to get projects"
+
+  /api/readiness:
+    get:
+      tags:
+        - health-check
+      summary: Readiness Check
+      operationId: getReadinessCheck
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicResponse'
+        '400':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicResponse'
+        '500':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicResponse'
+
+  /api/liveliness:
+    get:
+      tags:
+        - health-check
+      summary: Liveliness Check
+      operationId: getLivelinessCheck
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicResponse'
+        '400':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicResponse'
+        '500':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BasicResponse'
+
+components:
+  schemas:
+    BasicResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: integer
+          description: Return code
+        message:
+          type: string
+          description: Error/Success message.
+
+    HomeDepotStore:
+      type: object
+      required:
+        - storeId
+        - storeName
+        - items
+      properties:
+        storeId:
+          type: string
+          description: Home Depot store identifier
+          example: "8445"
+        storeName:
+          type: string
+          description: Store name/location
+          example: "Rogers Home Depot"
+        items:
+          type: array
+          description: List of materials with pricing and inventory
+          items:
+            $ref: '#/components/schemas/HomeDepotItem'
+
+    HomeDepotItem:
+      type: object
+      required:
+        - id
+        - price
+        - inStock
+      properties:
+        id:
+          type: string
+          description: Home Depot item/SKU identifier
+          example: "205757688"
+        name:
+          type: string
+          description: Product name/description
+          example: "Cedar Fence Picket"
+        price:
+          type: number
+          format: double
+          description: Current price in USD
+          example: 15.99
+        inStock:
+          type: integer
+          description: Available inventory quantity
+          example: 25
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer_name:
+          type: string
+        customer_address:
+          type: string
+        customer_phone:
+          type: string
+        customer_email:
+          type: string
+        project_name:
+          type: string
+        project_description:
+          type: string
+        fence_type:
+          type: string
+          enum: [privacy, shadowbox]
+        picket_type:
+          type: string
+          enum: [cedar, pine]
+        fence_distance:
+          type: integer
+        is_accepted:
+          type: boolean
+        is_completed:
+          type: boolean
+        home_depot_estimate_id:
+          type: string
+          format: uuid
+        lowes_estimate_id:
+          type: string
+          format: uuid
+        actual_materials_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        bid:
+          $ref: '#/components/schemas/EstimateBid'
+
+    EstimateBid:
+      type: object
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: Project identifier
+        materials:
+          $ref: '#/components/schemas/MaterialBreakdown'
+        labor:
+          $ref: '#/components/schemas/LaborBreakdown'
+        total_materials_cost:
+          type: number
+          format: double
+          description: Total cost of all materials
+          example: 610.93
+        total_labor_cost:
+          type: number
+          format: double
+          description: Total labor cost
+          example: 1700.00
+        total_project_cost:
+          type: number
+          format: double
+          description: Total project cost (materials + labor)
+          example: 2310.93
+        estimate_date:
+          type: string
+          description: "When the estimate was generated (format: YYYY-MM-DD HH:MM:SS)"
+          example: "2025-10-29 18:20:01"
+
+    MaterialBreakdown:
+      type: object
+      properties:
+        picket_quantity:
+          type: integer
+          description: Number of fence pickets needed
+          example: 21
+        picket_unit_price:
+          type: number
+          format: double
+          description: Price per picket
+          example: 2.50
+        picket_total:
+          type: number
+          format: double
+          description: Total cost for pickets
+          example: 52.50
+        post_quantity:
+          type: integer
+          description: Number of fence posts needed
+          example: 17
+        post_unit_price:
+          type: number
+          format: double
+          description: Price per post
+          example: 10.25
+        post_total:
+          type: number
+          format: double
+          description: Total cost for posts
+          example: 174.25
+        lumber_quantity:
+          type: integer
+          description: Number of lumber pieces needed
+          example: 33
+        lumber_unit_price:
+          type: number
+          format: double
+          description: Price per lumber piece
+          example: 8.40
+        lumber_total:
+          type: number
+          format: double
+          description: Total cost for lumber
+          example: 277.20
+        concrete_bags:
+          type: integer
+          description: Number of concrete bags needed
+          example: 8
+        concrete_unit_price:
+          type: number
+          format: double
+          description: Price per concrete bag
+          example: 6.50
+        concrete_total:
+          type: number
+          format: double
+          description: Total cost for concrete
+          example: 52.00
+        gate_sets:
+          type: integer
+          description: Number of gate sets needed
+          example: 1
+        gate_unit_price:
+          type: number
+          format: double
+          description: Price per gate set
+          example: 45.99
+        gate_total:
+          type: number
+          format: double
+          description: Total cost for gates
+          example: 45.99
+        latch_kits:
+          type: integer
+          description: Number of latch kits needed
+          example: 1
+        latch_unit_price:
+          type: number
+          format: double
+          description: Price per latch kit
+          example: 8.99
+        latch_total:
+          type: number
+          format: double
+          description: Total cost for latches
+          example: 8.99
+        total_materials:
+          type: number
+          format: double
+          description: Total cost of all materials
+          example: 610.93
+
+    LaborBreakdown:
+      type: object
+      properties:
+        fence_labor_rate:
+          type: number
+          format: double
+          description: Labor rate per foot of fence
+          example: 12.00
+        fence_feet:
+          type: integer
+          description: Total feet of fence
+          example: 100
+        fence_labor_cost:
+          type: number
+          format: double
+          description: Total fence installation labor cost
+          example: 1200.00
+        gate_count:
+          type: integer
+          description: Number of gates to install
+          example: 1
+        gate_labor_rate:
+          type: number
+          format: double
+          description: Labor rate per gate
+          example: 500.00
+        gate_labor_cost:
+          type: number
+          format: double
+          description: Total gate installation labor cost
+          example: 500.00
+        total_labor:
+          type: number
+          format: double
+          description: Total labor cost
+          example: 1700.00

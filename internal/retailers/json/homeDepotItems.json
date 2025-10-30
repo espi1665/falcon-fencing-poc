@@ -1,0 +1,13 @@
+{
+    "stores": [{"id": "8445", "name": "Rogers Home Depot"}, {"id": "1403", "name": "Fayetteville Home Depot"}],
+    "items": [
+      { "id": "205757688", "name": "Cedar Fence Picket" },
+      { "id": "202319053", "name": "Pine Fence Picket" },
+      { "id": "100318511", "name": "80 lb. Concrete Mix" },
+      { "id": "100318521", "name": "50 lb. Fast-Setting Concrete Mix" },
+      { "id": "205220341", "name": "4x4x8 #2 Ground Contact Pressure-Treated Pine Timber" },
+      { "id": "206970948", "name": "2x4x8 #2 Ground Contact Pressure-Treated Lumber" },
+      { "id": "206000247", "name": "Black Steel Gravity Latch Kit" },
+      { "id": "202042256", "name": "Black Deluxe Latch Gate Set" }
+  ]
+}

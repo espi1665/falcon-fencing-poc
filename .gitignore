@@ -1,0 +1,9 @@
+.env
+flyway.conf
+
+coverage.out
+coverage.html
+
+# IDEA
+.vscode/
+.DS_Store
