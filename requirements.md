@@ -9,6 +9,7 @@ Creating accurate estimates is a **critical challenge** for Falcon Fencing, with
 | Issue | Impact | Risk Level |
 |-------|--------|------------|
 | **Manual Pricing** | Time-consuming estimate creation | ⚠️ Medium |
+| **Inventory Fluctuations** | Time-consuming trips  | ⚠️ Medium |
 | **Price Fluctuations** | Inaccurate material costs | 🔴 High |
 | **Competition Risk** | Overbidding loses customers | 🔴 High |
 | **Profit Loss** | Underbidding causes losses | 🔴 High |
@@ -21,17 +22,21 @@ Creating accurate estimates is a **critical challenge** for Falcon Fencing, with
 
 **Falcon Fencing MVP** will provide:
 
-- **Real-time pricing** from multiple retailers
-- **Automated estimate calculations** 
-- **Multi-retailer comparison** (Home Depot vs Lowes)
+- **Real-time pricing/inventory** from home depot
+- **Historical records of pricing/inventory** from home depot
+- **Automated estimate calculations** (CRUD Operations for Projects)
 
 **POST MVP** will provide:
-- **Easy-to-use interface** for rapid quote generation
-- **Materials Metrics Overtime** for visibility into materials from a given period
+- **User Interface** for rapid quote generation
+- **Advanced Metrics on pricing/inventory** for visibility into materials from a given period
+- **Lowes Scrapper** pull data from Lowes to compare prices/inventory
+- **Send Email Alerts** Low Inventory/spike in prices
 - **Project Bid History** -> visibility on various bids with advanced queries to improve future bids
+- **Email Notifications Few New Projects** Send project bid to customer / Faclon Fencing. Enable Customers to Accept a Bid
+- **Email Notifications Collecting Payments** Ping Customers with Completed Projects who haven't paid
+- **Queued Accepted Projects** Reduce Need to Manually Keep Track of Project Order
 - **Bid Enhancements** 
-  -  include distance to customer (from Falcon Fencing) -> EX: If 30mins awa
-  -  
+  -  include distance to customer (from Falcon Fencing) -> EX: If 2hr away
 
 ---
 
@@ -69,60 +74,24 @@ So that I can create accurate, competitive estimates quickly
 | Parameter | Type | Options | Default | Required |
 |-----------|------|---------|---------|----------|
 | `fence_type` | String | `privacy`, `shadowbox` | `privacy` | ✅ |
+| `picket_type` | String | `cedar`, `pine` | `cedar` | ✅ |
 | `fence_distance` | Number | Square feet | - | ✅ |
 | `num_gates` | Integer | Count of gates | `0` | ❌ |
 | `address` | string | Project Address | `TBD` | ❌ |
 | `customer_name` | string | Name of Customer | `TBD` | ❌ |
 
-### Expected Output
-
-```json
-{
-  "estimate_id": "EST-2025-001",
-  "project_summary": {
-    "fence_type": "privacy",
-    "total_area": 200,
-    "gates": 1
-  },
-  "material_costs": {
-    "lowes_total": 1250.00,
-    "homedepot_total": 1189.50,
-    "recommended_retailer": "Home Depot"
-  },
-  "labor_estimate": 800.00,
-  "total_estimate": 1989.50,
-  "profit_margin": "15%"
-}
-```
-
 ---
 
-## 🔧 Technical Requirements
-
-### Functional Requirements
-
-#### Core Features
-- [ ] **Price Scraping Engine**
-  - Real-time data from Lowes & Home Depot
-  - Material price tracking and history
-  - Inventory availability checking
-
-- [ ] **Estimate Calculator**
-  - Material quantity calculations
-  - Labor cost integration
-  - Profit margin application
-
-- [ ] **Comparison Engine**
-  - Multi-retailer price comparison
-  - Best value recommendations
-  - Cost optimization suggestions
 
 #### API Endpoints [ WIP ]
 
 ```
-POST  /api/v1/projects         # Create new project estimate
-GET   /api/v1/projects         # Retrieve project estimate. Many optional params: id, address, customer_name
-GET   /api/v1/materials        # Get current material prices
+POST  /api/v1/projects           # Create new project estimate
+PUT  /api/v1/projects/{id}        # Update a project estimate
+DEL  /api/v1/projects/{id}        # Delete a project estimate
+GET  /api/v1/projects            # Retrieve project estimate. Many optional params: id, address, customer_name
+GET   /api/v1/materials          # Get current material prices
+GET   /api/v1/materials/metrics  # Get material metrics over a time period
 ```
 
 ---
@@ -133,7 +102,7 @@ GET   /api/v1/materials        # Get current material prices
 
 | Metric | Current State | Target | Timeline |
 |--------|---------------|--------|----------|
-| **Estimate Creation Time** | 45 minutes | 15 minutes | Q1 2025 |
+| **Estimate Creation Time** | 20 minutes | 10 minutes | Q1 2025 |
 | **Price Accuracy** | 75% | 95% | Q1 2025 |
 | **Bid Win Rate** | 60% | 75% | Q2 2025 |
 | **Profit Margin** | 12% | 15% | Q2 2025 |
